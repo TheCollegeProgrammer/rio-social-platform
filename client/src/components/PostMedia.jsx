@@ -56,7 +56,7 @@ function ImageCarousel({ cards, onZoom }) {
                 <CarouselNavigation alwaysShow />
                 <CarouselIndicator className="mb-2" />
             </Carousel>
-            <span className="carousel-count">{idx + 1}/{images.length}</span>
+            <span className="carousel-count">{idx + 1}/{cards.length}</span>
         </div>
     );
 }
