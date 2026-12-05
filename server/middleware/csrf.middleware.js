@@ -17,14 +17,13 @@ const originOf = (req) => {
 // Gate before all /api routes:
 //  1. Reject mutating requests from an untrusted Origin/Referer (403).
 //  2. Reject cookie-authenticated mutations without a valid X-CSRF-Token.
-//     The token is HMAC(sid) - only first-party JS that can read the
-//     csrf_token cookie can produce it. Requests with no access cookie
+//     The token is HMAC(sid), delivered through CORS-readable response
+//     headers because the SPA cannot read the API domain's cookie.
+//     Requests with no access cookie
 //     (login/register/forgot) are covered by the origin gate only.
 const csrfProtection = (allowedOrigins) => (req, res, next) => {
-    if (!MUTATING.has(req.method)) return next();
-
     const origin = originOf(req);
-    if (origin && !allowedOrigins.includes(origin)) {
+    if (MUTATING.has(req.method) && origin && !allowedOrigins.includes(origin)) {
         return res
             .status(403)
             .json({ errors: ["Origin not allowed"], message: "Origin not allowed" });
@@ -40,6 +39,10 @@ const csrfProtection = (allowedOrigins) => (req, res, next) => {
         return next();
     }
     if (!sid) return next();
+
+    res.set("X-CSRF-Token", csrfFor(sid));
+    res.set("Cache-Control", "no-store");
+    if (!MUTATING.has(req.method)) return next();
 
     const provided = req.headers["x-csrf-token"];
     if (!provided || !safeEqual(provided, csrfFor(sid))) {

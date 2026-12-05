@@ -34,7 +34,8 @@ app.use(cors({
         if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
         callback(new Error("Not allowed by CORS"));
     },
-    credentials: true
+    credentials: true,
+    exposedHeaders: ["X-CSRF-Token"]
 }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

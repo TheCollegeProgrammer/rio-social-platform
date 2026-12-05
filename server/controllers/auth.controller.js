@@ -21,6 +21,7 @@ const baseCookieOptions = () => ({
 // Cookie order matters: `token` must be first (test harness reads cookie[0]).
 const setAuthCookies = (res, { userId, sid, refreshRaw }) => {
     const base = baseCookieOptions();
+    res.set("X-CSRF-Token", csrfFor(sid)).set("Cache-Control", "no-store");
     res.cookie("token", signAccess(userId, sid), {
         ...base,
         maxAge: accessTtlMs()
@@ -99,7 +100,6 @@ const login = async (req, res, next) => {
     }
 };
 
-// Idempotent: clears cookies even when the access token is already dead.
 const logout = async (req, res) => {
     try {
         const token = req.cookies.token;

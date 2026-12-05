@@ -1,4 +1,7 @@
-const base = (import.meta.env.VITE_API_URL || "http://localhost:3000/api").replace(/\/+$/, "");
+import { createCsrfStore, isCsrfError } from "./csrf.js";
+import { progressUpload } from "./uploadProgress.js";
+
+const base = (import.meta.env?.VITE_API_URL || "http://localhost:3000/api").replace(/\/+$/, "");
 const API_URL = base.endsWith("/api") ? base : `${base}/api`;
 export const API_ORIGIN = API_URL.replace(/\/api$/, "");
 export const MEDIA_URL = API_ORIGIN;
@@ -14,10 +17,7 @@ const NO_REFRESH = [
 ];
 const needsRefresh = (path) => !NO_REFRESH.some((p) => path.startsWith(p));
 
-const readCsrf = () => {
-    const m = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/);
-    return m ? decodeURIComponent(m[1]) : "";
-};
+const csrf = createCsrfStore(API_URL);
 
 const handleError = (data) => {
     if (data.errors && Array.isArray(data.errors)) {
@@ -31,12 +31,13 @@ const handleError = (data) => {
 let refreshing = null;
 const refreshSession = () => {
     if (!refreshing) {
-        refreshing = fetch(`${API_URL}/auth/refresh`, {
+        refreshing = csrf.get().then((token) => fetch(`${API_URL}/auth/refresh`, {
             method: "POST",
             credentials: "include",
-            headers: { "X-CSRF-Token": readCsrf() }
-        })
+            headers: { "X-CSRF-Token": token }
+        }))
             .then((r) => {
+                csrf.capture(r);
                 if (!r.ok) throw new Error("Session refresh failed");
                 return r.json();
             })
@@ -47,15 +48,15 @@ const refreshSession = () => {
     return refreshing;
 };
 
-const buildHeaders = (options) => {
+const buildHeaders = async (options) => {
     const headers = { ...options.headers };
     if (!(options.body instanceof FormData)) {
         headers["Content-Type"] = "application/json";
     }
     const method = (options.method || "GET").toUpperCase();
     if (method !== "GET" && method !== "HEAD") {
-        const csrf = readCsrf();
-        if (csrf) headers["X-CSRF-Token"] = csrf;
+        const token = await csrf.get();
+        if (token) headers["X-CSRF-Token"] = token;
     }
     return headers;
 };
@@ -64,10 +65,14 @@ const request = async (path, options, isRetry) => {
     const response = await fetch(`${API_URL}${path}`, {
         credentials: "include",
         ...options,
-        headers: buildHeaders(options)
+        headers: await buildHeaders(options)
     });
+    csrf.capture(response);
     const data = await response.json();
     if (!response.ok) {
+        if (!isRetry && isCsrfError(response.status, data)) {
+            return request(path, options, true);
+        }
         if (response.status === 401 && !isRetry && needsRefresh(path)) {
             try {
                 await refreshSession();
@@ -78,6 +83,7 @@ const request = async (path, options, isRetry) => {
         }
         handleError(data);
     }
+    if (path === "/auth/logout" || path === "/auth/logout-all") csrf.clear();
     return data;
 };
 
@@ -104,42 +110,5 @@ export const uploadRequest = (path, formData) =>
 // Same trust chain as `request`: cookies, CSRF header, single 401 refresh.
 export const uploadWithProgress = (path, formData, { onProgress, signal } = {}) =>
     withNetworkFallback(() =>
-        new Promise((resolve, reject) => {
-            if (signal?.aborted) {
-                const err = new Error("Upload cancelled");
-                err.name = "AbortError";
-                return reject(err);
-            }
-            const send = (isRetry) => {
-                const xhr = new XMLHttpRequest();
-                xhr.open("POST", `${API_URL}${path}`);
-                xhr.withCredentials = true;
-                const csrf = readCsrf();
-                if (csrf) xhr.setRequestHeader("X-CSRF-Token", csrf);
-                xhr.upload.onprogress = (e) => {
-                    if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
-                };
-                xhr.onload = () => {
-                    let data = {};
-                    try { data = JSON.parse(xhr.responseText || "{}"); } catch { /* empty body */ }
-                    if (xhr.status >= 200 && xhr.status < 300) return resolve(data);
-                    const fail = () => {
-                        try { handleError(data); } catch (e) { reject(e); }
-                    };
-                    if (xhr.status === 401 && !isRetry && needsRefresh(path)) {
-                        return refreshSession().then(() => send(true)).catch(fail);
-                    }
-                    return fail();
-                };
-                xhr.onerror = () => reject(new Error("Cannot connect to server"));
-                xhr.onabort = () => {
-                    const err = new Error("Upload cancelled");
-                    err.name = "AbortError";
-                    reject(err);
-                };
-                signal?.addEventListener("abort", () => xhr.abort(), { once: true });
-                xhr.send(formData);
-            };
-            send(false);
-        })
+        progressUpload(API_URL, path, formData, { onProgress, signal }, csrf, refreshSession, needsRefresh)
     );

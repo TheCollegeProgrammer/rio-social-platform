@@ -105,6 +105,19 @@ npm run dev
 
 ## Testing
 
+Database-free CSRF regression tests (cross-domain follow/logout, token refresh,
+account switches, upload progress and cancellation): run **npm test** separately
+inside **client/** and **server/**.
+
+The API exposes its session-bound CSRF token through the **X-CSRF-Token** response
+header, readable only by allowed CORS origins. The client keeps it in memory,
+bootstraps existing sessions through **GET /api/auth/me**, and sends it on mutations.
+This works when the frontend and API use different domains; reading the API's
+cookie through the frontend's document.cookie does not. Authentication still
+requires the browser to accept the API's cookies. Deployments that must work
+with third-party cookies blocked should serve the frontend and API on the same
+site (for example, app.example.com and api.example.com).
+
 170 backend tests across 4 suites, run via Node.js `http` scripts:
 
 ```bash
