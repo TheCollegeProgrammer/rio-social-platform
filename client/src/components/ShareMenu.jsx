@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Share2, Link2, MessageCircle, Mail, Check } from "lucide-react";
 import { useToast } from "../context/useToast.js";
-import { API_ORIGIN } from "../services/http";
+import { backend } from "../services/backendConfig.js";
 import "../styles/Share.css";
 
 function ShareMenu({ postId, title }) {
@@ -11,7 +11,7 @@ function ShareMenu({ postId, title }) {
     const toast = useToast();
     // 7.7: share the server-side preview URL so link scrapers get og tags;
     // that page redirects humans into the SPA at the client origin.
-    const url = `${API_ORIGIN}/posts/${postId}`;
+    const url = `${backend.share}/${postId}`;
     const text = title || "Check out this post";
 
     useEffect(() => {

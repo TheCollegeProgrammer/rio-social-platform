@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/health", "destination": "https://rio-social-platform.onrender.com/health" },
+    { "source": "/api/:path*", "destination": "https://rio-social-platform.onrender.com/api/:path*" },
+    { "source": "/socket.io/:path*", "destination": "https://rio-social-platform.onrender.com/socket.io/:path*" },
+    { "source": "/uploads/:path*", "destination": "https://rio-social-platform.onrender.com/uploads/:path*" },
+    { "source": "/share/posts/:id", "destination": "https://rio-social-platform.onrender.com/posts/:id" },
+    { "source": "/((?!api(?:/|$)|socket\\.io(?:/|$)|uploads(?:/|$)|share/posts(?:/|$)|health$|assets(?:/|$)).*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(api|health|socket.io|share/posts)(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "private, no-store" }]
+    }
+  ]
+}

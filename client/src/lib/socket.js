@@ -1,5 +1,5 @@
 import { io } from "socket.io-client";
-import { API_ORIGIN } from "../services/http";
+import { backend } from "../services/backendConfig.js";
 
 // 5.1: single shared socket pointed at the same origin as REST. Auth
 // rides the httpOnly session cookie (withCredentials); reconnect with
@@ -8,7 +8,8 @@ let socket = null;
 
 export const getSocket = () => {
     if (!socket) {
-        socket = io(API_ORIGIN, {
+        socket = io(backend.socket || undefined, {
+            ...backend.socketOptions,
             withCredentials: true,
             autoConnect: false,
             reconnection: true,

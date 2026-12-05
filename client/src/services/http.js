@@ -1,9 +1,9 @@
 import { createCsrfStore, isCsrfError } from "./csrf.js";
 import { progressUpload } from "./uploadProgress.js";
+import { backend } from "./backendConfig.js";
 
-const base = (import.meta.env?.VITE_API_URL || "http://localhost:3000/api").replace(/\/+$/, "");
-const API_URL = base.endsWith("/api") ? base : `${base}/api`;
-export const API_ORIGIN = API_URL.replace(/\/api$/, "");
+const API_URL = backend.api;
+export const API_ORIGIN = backend.origin;
 export const MEDIA_URL = API_ORIGIN;
 
 // Refresh/login endpoints themselves must not trigger a refresh loop.

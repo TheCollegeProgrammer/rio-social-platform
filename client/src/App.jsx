@@ -7,7 +7,6 @@ import AppShell from "./components/layout/AppShell";
 import Navbar from "./components/Navbar";
 import AmbientNetworkBackground from "./components/AmbientNetworkBackground";
 import PageTransition from "./components/PageTransition";
-import BackendReady from "./components/BackendReady";
 import "./styles/interactions.css";
 
 // Route-level code splitting (E3)
@@ -39,7 +38,6 @@ function App() {
   return (
     <ToastProvider>
       <BrowserRouter>
-        <BackendReady>
         <SocketProvider>
         <AmbientNetworkBackground />
         <Navbar />
@@ -70,7 +68,6 @@ function App() {
         </Suspense>
         </PageTransition>
         </SocketProvider>
-        </BackendReady>
       </BrowserRouter>
     </ToastProvider>
   );

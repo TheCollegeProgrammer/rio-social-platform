@@ -113,10 +113,25 @@ The API exposes its session-bound CSRF token through the **X-CSRF-Token** respon
 header, readable only by allowed CORS origins. The client keeps it in memory,
 bootstraps existing sessions through **GET /api/auth/me**, and sends it on mutations.
 This works when the frontend and API use different domains; reading the API's
-cookie through the frontend's document.cookie does not. Authentication still
-requires the browser to accept the API's cookies. Deployments that must work
-with third-party cookies blocked should serve the frontend and API on the same
-site (for example, app.example.com and api.example.com).
+cookie through the frontend's document.cookie does not.
+
+### Production routing on Vercel
+
+Set the Vercel project Root Directory to **client**. Production builds use
+same-origin **/health**, **/api/**, **/socket.io/** and **/uploads/** routes;
+**client/vercel.json** forwards them to Render server-side. This keeps session
+cookies first-party and avoids direct browser requests to the Render hostname.
+Old VITE_API_URL settings do not override production routing; development still
+uses that variable. Deploy the configuration and frontend build together.
+
+Socket.IO uses HTTP long-polling through the same-origin proxy in production;
+local development retains its normal WebSocket upgrade. Share previews use
+**/share/posts/:id**, with SPA deep links handled by the final rewrite.
+Backend startup must complete before login restoration runs. Repeated startup
+failures show a retry button while background readiness checks continue.
+
+Existing sessions on the Render domain do not transfer to the frontend domain:
+users may need to sign in again once after this routing change.
 
 170 backend tests across 4 suites, run via Node.js `http` scripts:
 
