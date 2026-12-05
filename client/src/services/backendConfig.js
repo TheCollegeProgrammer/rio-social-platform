@@ -12,7 +12,7 @@ export function backendConfig({ production = false, apiUrl, pageOrigin = "" } = 
         share: production ? `${pageOrigin}/share/posts` : `${origin}/posts`,
         // HTTP long-polling carries the same first-party cookies through
         // the reverse proxy; no direct Render WebSocket request is made.
-        socketOptions: production ? { transports: ["polling"], upgrade: false } : {}
+        socketOptions: production ? { transports: ["polling"], upgrade: false, addTrailingSlash: false } : {}
     };
 }
 

@@ -37,8 +37,11 @@ test("same-origin proxy preserves auth, CSRF and Socket.IO polling cookies", asy
     // Plain HTTP reverse proxy: forward paths, queries, cookies, headers,
     // response status and Set-Cookie, as the external rewrites must do.
     const proxy = http.createServer((req, res) => {
+        const url = new URL(req.url, "http://site.example");
+        const exact = require("../../client/vercel.json").rewrites.find((r) => r.source === url.pathname);
+        const path = exact ? new URL(exact.destination).pathname + url.search : req.url;
         const forward = http.request({ hostname: "127.0.0.1", port: upstream.address().port,
-            path: req.url, method: req.method, headers: req.headers }, (reply) => {
+            path, method: req.method, headers: req.headers }, (reply) => {
             res.writeHead(reply.statusCode, reply.headers);
             reply.pipe(res);
         });
@@ -66,7 +69,8 @@ test("same-origin proxy preserves auth, CSRF and Socket.IO polling cookies", asy
         headers: { Cookie: cookie, ...(security ? { "X-CSRF-Token": token } : {}) } });
     assert.equal((await mutate("/api/users/other/follow", false)).status, 403);
     assert.equal((await mutate("/api/users/other/follow")).status, 200);
-    const socket = client(origin, { transports: ["polling"], upgrade: false,
+    const { backendConfig } = await import("../../client/src/services/backendConfig.js");
+    const socket = client(origin, { ...backendConfig({ production: true, pageOrigin: origin }).socketOptions,
         extraHeaders: { Cookie: cookie }, reconnection: false, timeout: 3000 });
     t.after(() => socket.disconnect());
     await new Promise((resolve, reject) => {

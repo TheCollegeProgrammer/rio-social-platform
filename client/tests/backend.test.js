@@ -12,7 +12,7 @@ test("production ignores an old external API setting and stays on the site's ori
     assert.equal(config.origin, "");
     assert.equal(config.socket, "https://rio-social-platform.vercel.app");
     assert.equal(config.share, "https://rio-social-platform.vercel.app/share/posts");
-    assert.deepEqual(config.socketOptions, { transports: ["polling"], upgrade: false });
+    assert.deepEqual(config.socketOptions, { transports: ["polling"], upgrade: false, addTrailingSlash: false });
     for (const path of [config.api, config.health, config.origin + "/socket.io/"]) {
         assert.equal(new URL(path, "https://rio-social-platform.vercel.app").origin,
             "https://rio-social-platform.vercel.app");
@@ -36,6 +36,7 @@ test("Vercel proxies backend paths before the SPA fallback and disables caching"
     const cases = [
         ["/health", "/health"], ["/api/:path*", "/api/:path*"],
         ["/socket.io/:path*", "/socket.io/:path*"],
+        ["/socket.io", "/socket.io/"],
         ["/uploads/:path*", "/uploads/:path*"], ["/share/posts/:id", "/posts/:id"]
     ];
     for (const [source, target] of cases) {
